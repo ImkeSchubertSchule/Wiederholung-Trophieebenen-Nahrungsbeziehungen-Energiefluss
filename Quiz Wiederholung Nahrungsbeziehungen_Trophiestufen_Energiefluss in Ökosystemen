@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trophieebenen & Energiefluss – Quiz</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { min-height: 100vh; background: #0d1f17; color: #e8f5e9; font-family: 'Segoe UI', system-ui, sans-serif; }
+  .bg { position: fixed; inset: 0; background: radial-gradient(ellipse 60% 40% at 20% 80%, rgba(74,222,128,0.07) 0%, transparent 60%), radial-gradient(ellipse 50% 60% at 80% 10%, rgba(134,239,172,0.05) 0%, transparent 60%); pointer-events: none; z-index: 0; }
+  .wrap { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 40px 20px 80px; }
+  header { text-align: center; margin-bottom: 40px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #4ade80; border: 1px solid #4ade80; padding: 4px 14px; border-radius: 2px; margin-bottom: 14px; }
+  h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 900; line-height: 1.15; margin-bottom: 10px; }
+  h1 span { color: #4ade80; }
+  .subtitle { color: #6b9e7a; font-size: 14px; font-weight: 300; }
+  .prog-label { display: flex; justify-content: space-between; font-size: 12px; color: #6b9e7a; margin-bottom: 6px; }
+  .prog-track { background: #1a3528; border-radius: 4px; height: 6px; margin-bottom: 28px; overflow: hidden; border: 1px solid #2d5240; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, #4ade80, #86efac); border-radius: 4px; transition: width 0.5s ease; }
+  .card { background: #1a3528; border: 1px solid #2d5240; border-radius: 8px; padding: 32px 28px; position: relative; overflow: hidden; }
+  .card-bar { position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: linear-gradient(180deg, #4ade80, #86efac); border-radius: 8px 0 0 8px; }
+  .q-num { font-size: 11px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: #4ade80; margin-bottom: 12px; }
+  .q-text { font-size: 1.15rem; font-weight: 700; line-height: 1.55; margin-bottom: 26px; }
+  .opt-btn { display: flex; align-items: center; gap: 14px; width: 100%; margin-bottom: 10px; padding: 13px 16px; border-radius: 6px; text-align: left; font-size: 15px; font-family: inherit; cursor: pointer; background: #132a1e; border: 1.5px solid #2d5240; color: #e8f5e9; transition: border-color 0.15s, background 0.15s; }
+  .opt-btn:hover:not(:disabled) { border-color: #4ade80; background: #1f3d2f; }
+  .opt-btn:disabled { cursor: default; }
+  .opt-btn.correct { background: rgba(74,222,128,0.12); border-color: #4ade80; }
+  .opt-btn.wrong { background: rgba(248,113,113,0.12); border-color: #f87171; }
+  .opt-btn.reveal { background: rgba(74,222,128,0.06); border-color: #4ade80; opacity: 0.8; }
+  .opt-btn.dim { opacity: 0.45; }
+  .letter { flex-shrink: 0; width: 28px; height: 28px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; border: 1.5px solid #6b9e7a; color: #6b9e7a; }
+  .opt-btn.correct .letter, .opt-btn.reveal .letter { background: #4ade80; border-color: #4ade80; color: #0d1f17; }
+  .opt-btn.wrong .letter { background: #f87171; border-color: #f87171; color: #fff; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; padding: 8px 16px; border-radius: 4px; margin-top: 22px; margin-bottom: 16px; }
+  .badge.ok { background: rgba(74,222,128,0.15); color: #4ade80; border: 1px solid rgba(74,222,128,0.35); }
+  .badge.no { background: rgba(248,113,113,0.15); color: #f87171; border: 1px solid rgba(248,113,113,0.35); }
+  .explanation { background: #132a1e; border: 1px solid #2d5240; border-left: 3px solid #fbbf24; border-radius: 6px; padding: 18px 20px; margin-bottom: 20px; }
+  .expl-label { font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #fbbf24; margin-bottom: 8px; }
+  .expl-text { font-size: 14px; line-height: 1.75; color: #b7d9c0; }
+  .next-btn { display: inline-flex; align-items: center; gap: 10px; background: #4ade80; color: #0d1f17; font-family: inherit; font-size: 14px; font-weight: 700; border: none; border-radius: 5px; padding: 12px 28px; cursor: pointer; transition: background 0.15s, transform 0.15s; }
+  .next-btn:hover { background: #86efac; transform: translateY(-1px); }
+  .final { text-align: center; padding: 56px 28px; background: #1a3528; border: 1px solid #2d5240; border-radius: 8px; }
+  .stars { font-size: 1.8rem; margin-bottom: 18px; letter-spacing: 4px; }
+  .score-circle { width: 110px; height: 110px; border-radius: 50%; border: 3px solid #4ade80; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto 24px; background: rgba(74,222,128,0.08); box-shadow: 0 0 40px rgba(74,222,128,0.15); }
+  .score-num { font-size: 2.2rem; font-weight: 900; color: #4ade80; line-height: 1; }
+  .score-sub { font-size: 12px; color: #6b9e7a; }
+  .final h2 { font-size: 1.7rem; font-weight: 900; margin-bottom: 10px; }
+  .final p { color: #6b9e7a; font-size: 15px; margin-bottom: 28px; font-weight: 300; }
+  .restart-btn { background: transparent; color: #4ade80; font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0.1em; border: 1.5px solid #4ade80; border-radius: 5px; padding: 12px 32px; cursor: pointer; text-transform: uppercase; transition: background 0.15s, color 0.15s; }
+  .restart-btn:hover { background: #4ade80; color: #0d1f17; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="wrap">
+  <header>
+    <div class="tag">Biologie · Ökosysteme</div>
+    <h1>Trophieebenen &amp; <span>Energiefluss</span></h1>
+    <p class="subtitle" id="subtitle">Wiederholungsquiz · 17 Fragen</p>
+  </header>
+
+  <div id="quiz-view">
+    <div class="prog-label">
+      <span id="prog-text">Frage 1 von 17</span>
+      <span id="score-text">0 Punkte</span>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="card">
+      <div class="card-bar"></div>
+      <div class="q-num" id="q-num"></div>
+      <div class="q-text" id="q-text"></div>
+      <div id="options"></div>
+      <div id="feedback" class="hidden">
+        <div class="badge" id="badge"></div>
+        <div class="explanation">
+          <div class="expl-label" id="expl-label"></div>
+          <p class="expl-text" id="expl-text"></p>
+        </div>
+        <button class="next-btn" id="next-btn">Nächste Frage →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="final-view" class="hidden final">
+    <div class="stars" id="final-stars"></div>
+    <div class="score-circle">
+      <span class="score-num" id="final-score"></span>
+      <span class="score-sub" id="final-denom"></span>
+    </div>
+    <h2>Quiz abgeschlossen!</h2>
+    <p id="final-msg"></p>
+    <button class="restart-btn" onclick="restartQuiz()">&#8635; Nochmal versuchen</button>
+  </div>
+</div>
+
+<script>
+const LETTERS = ["A","B","C","D"];
+
+const rawQuestions = [
+  {
+    q: "Was sind Produzenten in einem \u00d6kosystem?",
+    options: [
+      { text: "Tiere, die andere Tiere fressen", correct: false },
+      { text: "Autotrophe Organismen, die durch Fotosynthese organische Stoffe aufbauen", correct: true },
+      { text: "Bakterien, die organische Stoffe zersetzen", correct: false },
+      { text: "Organismen, die sich von Pilzen ern\u00e4hren", correct: false }
+    ],
+    explanation: "Produzenten sind autotrophe Organismen wie Algen und Pflanzen. Sie nutzen Sonnenenergie, um aus Wasser, CO\u2082 und Mineralstoffen energiereiche organische Verbindungen aufzubauen. Sie bilden die erste Trophiestufe und sind die Grundlage jeder Nahrungskette.",
+    keyword: "Produzenten"
+  },
+  {
+    q: "Welche Bezeichnung tr\u00e4gt der Wasserfloh, der sich von Kieselalgen ern\u00e4hrt?",
+    options: [
+      { text: "Produzent", correct: false },
+      { text: "Konsument 1. Ordnung", correct: true },
+      { text: "Endkonsument", correct: false },
+      { text: "Destruent", correct: false }
+    ],
+    explanation: "Konsumenten 1. Ordnung (Prim\u00e4rkonsumenten) sind heterotrophe Organismen, die sich direkt von Produzenten ern\u00e4hren. Wasserfl\u00f6he und Kleinkrebse fressen Algen und geh\u00f6ren damit zur ersten Konsumentenebene.",
+    keyword: "Konsument 1. Ordnung"
+  },
+  {
+    q: "Warum gilt der Seeadler im Wattenmeer als Endkonsument?",
+    options: [
+      { text: "Er hat die gr\u00f6\u00dfte Biomasse aller Tiere", correct: false },
+      { text: "Er lebt am l\u00e4ngsten im \u00d6kosystem", correct: false },
+      { text: "Er hat im Erwachsenenalter keine Fressfeinde mehr", correct: true },
+      { text: "Er frisst ausschlie\u00dflich Fische", correct: false }
+    ],
+    explanation: "Ein Endkonsument steht am Ende einer Nahrungskette. Der Seeadler hat als ausgewachsenes Tier keine nat\u00fcrlichen Fressfeinde mehr und steht damit an der Spitze des Nahrungsnetzes im Wattenmeer.",
+    keyword: "Endkonsument"
+  },
+  {
+    q: "Was kennzeichnet ein Nahrungsnetz im Unterschied zur Nahrungskette?",
+    options: [
+      { text: "Es zeigt nur Produzenten und Destruenten", correct: false },
+      { text: "Es stellt eine einzige lineare Abfolge dar", correct: false },
+      { text: "Es besteht aus einem einzigen Tier", correct: false },
+      { text: "Es verbindet mehrere Nahrungsketten miteinander", correct: true }
+    ],
+    explanation: "Ein Nahrungsnetz entsteht, weil einzelne Nahrungsketten in einem \u00d6kosystem miteinander verkn\u00fcpft sind. Im Wattenmeer k\u00f6nnen z.B. Kieselalgen von Wattschnecken, Muscheln oder V\u00f6geln gefressen werden \u2013 so entsteht ein komplexes Netz.",
+    keyword: "Nahrungsnetz"
+  },
+  {
+    q: "Um welchen Faktor verringert sich der Energiegehalt von Trophiestufe zu Trophiestufe?",
+    options: [
+      { text: "Faktor 2", correct: false },
+      { text: "Faktor 100", correct: false },
+      { text: "Faktor 10", correct: true },
+      { text: "Faktor 5", correct: false }
+    ],
+    explanation: "Als Faustregel gilt: Der Energiegehalt verringert sich von Glied zu Glied der Nahrungskette um den Faktor 10. Grund sind Verluste durch Zellatmung, Bewegung und unverdauliche Ausscheidungen. Deshalb gibt es nur wenige Trophiestufen.",
+    keyword: "Faktor 10"
+  },
+  {
+    q: "Was zeigen \u00f6kologische Pyramiden?",
+    options: [
+      { text: "Die Verteilung von Sonnenlicht im \u00d6kosystem", correct: false },
+      { text: "Grafische Verh\u00e4ltnisse zwischen den Trophiestufen", correct: true },
+      { text: "Die geografische Ausdehnung eines \u00d6kosystems", correct: false },
+      { text: "Die Anzahl der Nahrungsketten im System", correct: false }
+    ],
+    explanation: "\u00d6kologische Pyramiden veranschaulichen Verh\u00e4ltnisse zwischen Trophiestufen. Je nach Darstellung zeigen sie Biomasse (Masse/Fl\u00e4che), Produktion (Masse/Fl\u00e4che \u00d7 Zeit) oder Fl\u00e4chenbedarf (Fl\u00e4che/Individuum).",
+    keyword: "\u00d6kologische Pyramiden"
+  },
+  {
+    q: "Welchem Energiegehalt entspricht 1 Gramm Biomasse (Trockengewicht)?",
+    options: [
+      { text: "etwa 200 Kilojoule", correct: false },
+      { text: "etwa 20 Kilojoule", correct: true },
+      { text: "etwa 2 Kilojoule", correct: false },
+      { text: "etwa 2000 Kilojoule", correct: false }
+    ],
+    explanation: "Biomasse besteht aus organischen Verbindungen, in denen Energie chemisch gespeichert ist. 1 Gramm Biomasse (Trockengewicht) entspricht einem Energiegehalt von etwa 20 Kilojoule \u2013 davon wird aber nur ein kleiner Teil an die n\u00e4chste Trophiestufe weitergegeben.",
+    keyword: "20 Kilojoule pro Gramm"
+  },
+  {
+    q: "Was bezeichnet man in der \u00d6kologie als Produktion?",
+    options: [
+      { text: "Den Zugewinn an Biomasse pro Fl\u00e4che und Zeit", correct: true },
+      { text: "Die Anzahl aller Individuen im System", correct: false },
+      { text: "Die Gesamtmasse aller Lebewesen", correct: false },
+      { text: "Die Menge an Sonnenlicht pro Fl\u00e4che", correct: false }
+    ],
+    explanation: "Produktion bezeichnet den Zugewinn an Biomasse pro Fl\u00e4che und Zeiteinheit \u2013 nicht den momentanen Bestand. Produzenten weisen immer eine h\u00f6here Produktion als Konsumenten auf, was f\u00fcr die Beurteilung von \u00d6kosystemen entscheidend ist.",
+    keyword: "Produktion"
+  },
+  {
+    q: "Was bezeichnet man als Assimilation?",
+    options: [
+      { text: "Den Abbau organischer Stoffe durch Zellatmung", correct: false },
+      { text: "Den Aufbau energiereicher Substanz aus anorganischen Stoffen durch Fotosynthese", correct: true },
+      { text: "Die Aufnahme von Sauerstoff durch Atmung", correct: false },
+      { text: "Den Transport von N\u00e4hrstoffen im Blut", correct: false }
+    ],
+    explanation: "Assimilation bezeichnet den Aufbau energiereicher organischer Substanz aus anorganischen Stoffen \u2013 also die Fotosynthese. Pflanzen und Algen nutzen Lichtenergie, um aus Wasser und CO\u2082 Kohlenhydrate herzustellen. Das Gegenteil ist die Dissimilation (Zellatmung), bei der organische Stoffe abgebaut werden.",
+    keyword: "Assimilation = Fotosynthese"
+  },
+  {
+    q: "Wie viel Prozent der Globalstrahlung landen in der Nettoprim\u00e4rproduktion?",
+    options: [
+      { text: "etwa 50 %", correct: false },
+      { text: "etwa 10 %", correct: false },
+      { text: "etwa 1 %", correct: true },
+      { text: "etwa 25 %", correct: false }
+    ],
+    explanation: "Von ca. 12.000 kJ Globalstrahlung pro m\u00b2 und Tag wird ca. die H\u00e4lfte reflektiert. Der Gro\u00dfteil der absorbierten Energie geht als W\u00e4rme verloren. F\u00fcr die Bruttoprim\u00e4rproduktion bleiben ~300 kJ, wovon die H\u00e4lfte veratmet wird. In der Nettoprim\u00e4rproduktion landen letztlich nur ~1 %.",
+    keyword: "~1 % Nettoprim\u00e4rproduktion"
+  },
+  {
+    q: "Was passiert mit Energie auf jeder Trophiestufe?",
+    options: [
+      { text: "Sie wird vollst\u00e4ndig weitergegeben", correct: false },
+      { text: "Sie nimmt zur n\u00e4chsten Stufe hin zu", correct: false },
+      { text: "Ein Gro\u00dfteil wird als W\u00e4rme abgegeben", correct: true },
+      { text: "Sie wird durch Destruenten regeneriert", correct: false }
+    ],
+    explanation: "Energie geht nie verloren, wird aber entwertet: Auf jeder Trophiestufe wandelt Zellatmung einen Gro\u00dfteil der Energie in W\u00e4rme um, die f\u00fcr weitere Stoffwechselvorg\u00e4nge nicht mehr nutzbar ist. Man spricht von Energieentwertung oder Energieeinbahnstra\u00dfe.",
+    keyword: "Energieentwertung"
+  },
+  {
+    q: "Warum gibt es in \u00d6kosystemen meist nur wenige Trophiestufen?",
+    options: [
+      { text: "Weil Destruenten h\u00f6here Stufen verhindern", correct: false },
+      { text: "Weil Produzenten zu selten vorkommen", correct: false },
+      { text: "Weil der Energiegehalt pro Stufe stark abnimmt", correct: true },
+      { text: "Weil zu wenig Raum f\u00fcr viele Stufen vorhanden ist", correct: false }
+    ],
+    explanation: "Da der Energiegehalt von Stufe zu Stufe um den Faktor 10 abnimmt, ist ab einer gewissen Ebene nicht mehr genug Energie f\u00fcr eine weitere Population vorhanden. In den meisten \u00d6kosystemen gibt es daher nur vier bis f\u00fcnf Trophiestufen.",
+    keyword: "Wenige Trophiestufen"
+  },
+  {
+    q: "Was ist die Aufgabe der Destruenten in einem \u00d6kosystem?",
+    options: [
+      { text: "Sie fressen Endkonsumenten", correct: false },
+      { text: "Sie betreiben Fotosynthese im Boden", correct: false },
+      { text: "Sie bauen organisches Material ab und f\u00fchren Mineralstoffe zur\u00fcck", correct: true },
+      { text: "Sie speichern Sonnenenergie als Biomasse", correct: false }
+    ],
+    explanation: "Destruenten wie Bakterien und Pilze bauen abgestorbenes organisches Material (Aas, Kot, Pflanzenreste) ab. Dabei setzen sie anorganische Mineralstoffe frei, die dann wieder den Produzenten als N\u00e4hrstoffe zur Verf\u00fcgung stehen. Sie schlie\u00dfen so den Stoffkreislauf im \u00d6kosystem.",
+    keyword: "Destruenten"
+  },
+  {
+    q: "Was versteht man unter Dissimilation?",
+    options: [
+      { text: "Den Aufbau von Biomasse durch Fotosynthese", correct: false },
+      { text: "Den Abbau organischer Stoffe unter Energiefreisetzung", correct: true },
+      { text: "Die Aufnahme von Mineralstoffen durch Wurzeln", correct: false },
+      { text: "Die Weitergabe von Biomasse an Konsumenten", correct: false }
+    ],
+    explanation: "Dissimilation ist das Gegenteil der Assimilation: Organische Verbindungen wie Glukose werden abgebaut, wobei Energie freigesetzt wird. Ein zentraler Prozess ist die Zellatmung, bei der Glukose mit Sauerstoff zu CO\u2082 und Wasser reagiert und ATP entsteht. Ein Teil der Energie wird dabei als W\u00e4rme abgegeben.",
+    keyword: "Dissimilation"
+  },
+  {
+    q: "Was beschreibt die Bruttoprim\u00e4rproduktion?",
+    options: [
+      { text: "Die Energie, die Konsumenten aufnehmen", correct: false },
+      { text: "Die gesamte durch Fotosynthese gebundene Energie vor Eigenverbrauch", correct: true },
+      { text: "Die Biomasse aller Tiere im \u00d6kosystem", correct: false },
+      { text: "Den Energieverlust durch W\u00e4rmeabgabe", correct: false }
+    ],
+    explanation: "Die Bruttoprim\u00e4rproduktion umfasst die gesamte Energie, die Pflanzen durch Fotosynthese binden, bevor sie selbst etwas davon durch Zellatmung verbrauchen. Davon wird etwa die H\u00e4lfte f\u00fcr den eigenen Stoffwechsel veratmet. Was \u00fcbrig bleibt, ist die Nettoprim\u00e4rproduktion.",
+    keyword: "Bruttoprim\u00e4rproduktion"
+  },
+  {
+    q: "Welche Aussage zur Biomassepyramide im \u00d6kosystem See ist korrekt?",
+    options: [
+      { text: "Sie ist stets gr\u00f6\u00dfer als im Wattenmeer", correct: false },
+      { text: "Produzenten haben immer mehr Biomasse als Konsumenten", correct: false },
+      { text: "Sie kann umgekehrt sein, weil Algen sich sehr schnell teilen", correct: true },
+      { text: "Sie zeigt immer eine klassische Pyramidenform", correct: false }
+    ],
+    explanation: "Im \u00d6kosystem See kann die Biomassepyramide umgekehrt sein: Kleine Algen (Phytoplankton) teilen sich sehr schnell und produzieren viel, obwohl ihre momentane Biomasse gering ist. Die Konsumenten k\u00f6nnen dann mehr Biomasse aufweisen als die Produzenten. Deshalb ist die Produktionspyramide aussagekr\u00e4ftiger.",
+    keyword: "Umgekehrte Biomassepyramide"
+  },
+  {
+    q: "Welche Energieform entsteht letztlich aus fast aller verf\u00fcgbaren Sonnenenergie im \u00d6kosystem?",
+    options: [
+      { text: "Chemische Bindungsenergie", correct: false },
+      { text: "Elektrische Energie", correct: false },
+      { text: "W\u00e4rme", correct: true },
+      { text: "Kinetische Energie", correct: false }
+    ],
+    explanation: "Auf allen Trophiestufen findet Stoffwechsel statt. Bei jedem Energieumwandlungsschritt wird ein Teil in W\u00e4rme umgewandelt, die f\u00fcr Lebewesen nicht mehr nutzbar ist. Am Ende entsteht aus fast der gesamten verf\u00fcgbaren Sonnenenergie W\u00e4rme \u2013 man spricht daher von der Energieeinbahnstra\u00dfe oder Energieentwertung.",
+    keyword: "W\u00e4rme als Endform"
+  }
+];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let questions = [], current = 0, score = 0;
+
+function initQuiz() {
+  questions = shuffle(rawQuestions).map(q => {
+    const opts = shuffle(q.options);
+    return { ...q, shuffledOptions: opts, correctIdx: opts.findIndex(o => o.correct) };
+  });
+  current = 0; score = 0;
+  document.getElementById('subtitle').textContent = 'Wiederholungsquiz \u00b7 ' + questions.length + ' Fragen';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  const pct = Math.round((current / questions.length) * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-text').textContent = 'Frage ' + (current+1) + ' von ' + questions.length;
+  document.getElementById('score-text').textContent = score + ' Punkte';
+  document.getElementById('q-num').textContent = 'Frage ' + (current+1) + ' / ' + questions.length;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('feedback').classList.add('hidden');
+  const optsEl = document.getElementById('options');
+  optsEl.innerHTML = '';
+  q.shuffledOptions.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    const letter = document.createElement('span');
+    letter.className = 'letter';
+    letter.textContent = LETTERS[i];
+    const label = document.createElement('span');
+    label.textContent = opt.text;
+    btn.appendChild(letter);
+    btn.appendChild(label);
+    btn.addEventListener('click', () => selectAnswer(i));
+    optsEl.appendChild(btn);
+  });
+}
+
+function selectAnswer(chosen) {
+  const q = questions[current];
+  const buttons = document.querySelectorAll('.opt-btn');
+  buttons.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === chosen && i === q.correctIdx) btn.classList.add('correct');
+    else if (i === chosen) btn.classList.add('wrong');
+    else if (i === q.correctIdx) btn.classList.add('reveal');
+    else btn.classList.add('dim');
+  });
+  const isCorrect = chosen === q.correctIdx;
+  if (isCorrect) score++;
+  const badge = document.getElementById('badge');
+  badge.textContent = isCorrect ? '\u2713 Richtig!' : '\u2717 Leider falsch';
+  badge.className = 'badge ' + (isCorrect ? 'ok' : 'no');
+  document.getElementById('expl-label').textContent = '\ud83d\udcd6 Erkl\u00e4rung \u00b7 ' + q.keyword;
+  document.getElementById('expl-text').textContent = q.explanation;
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.textContent = current < questions.length - 1 ? 'N\u00e4chste Frage \u2192' : 'Ergebnis anzeigen \u2192';
+  nextBtn.onclick = handleNext;
+  document.getElementById('feedback').classList.remove('hidden');
+  document.getElementById('score-text').textContent = score + ' Punkte';
+}
+
+function handleNext() {
+  current++;
+  if (current >= questions.length) { showFinal(); }
+  else { renderQuestion(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+}
+
+function showFinal() {
+  document.getElementById('quiz-view').classList.add('hidden');
+  document.getElementById('final-view').classList.remove('hidden');
+  const p = score / questions.length;
+  document.getElementById('final-stars').textContent = p === 1 ? '\u2b50\u2b50\u2b50' : p >= 0.75 ? '\u2b50\u2b50' : '\u2b50';
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('final-denom').textContent = 'von ' + questions.length;
+  document.getElementById('final-msg').textContent =
+    p === 1 ? 'Perfekt! Du hast alles richtig beantwortet.' :
+    p >= 0.75 ? 'Sehr gut! Du kennst die Inhalte gut.' :
+    p >= 0.5 ? 'Nicht schlecht \u2013 lies die Erkl\u00e4rungen nochmal durch.' :
+    'Lies den Text nochmal durch und starte das Quiz erneut!';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function restartQuiz() {
+  document.getElementById('final-view').classList.add('hidden');
+  document.getElementById('quiz-view').classList.remove('hidden');
+  initQuiz();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+initQuiz();
+</script>
+</body>
+</html>
